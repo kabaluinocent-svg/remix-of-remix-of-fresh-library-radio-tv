@@ -33,17 +33,24 @@ export function cloudflareDocumentUrl(source: string) {
   return `${PUBLIC_BASE}/docs/${hash}${extension}`;
 }
 
-/** Synchronous link target for individually verified files; unverified catalog identity stays intact. */
-export function verifiedDocumentUrl(source: string) {
+/** Owner-reported complete providers; ExoticNotes still requires per-file confirmation. */
+export function isCloudflareOnlyDocument(source: string) {
+  const url = migratedSource(source);
   const stored = cloudflareDocumentUrl(source);
-  return stored && isVerifiedCloudflareUrl(stored) ? stored : source;
+  return !!url && !!stored && (url.hostname !== 'exoticnotes.com' || isVerifiedCloudflareUrl(stored));
 }
 
-/** Use stored storage when it exists, otherwise retain the catalogue source without a user-facing error. */
+/** Direct link for complete providers and individually verified files. */
+export function verifiedDocumentUrl(source: string) {
+  const stored = cloudflareDocumentUrl(source);
+  return stored && isCloudflareOnlyDocument(source) ? stored : source;
+}
+
+/** Complete providers resolve directly; incomplete batches check storage before retaining their source. */
 export async function resolveDocumentUrl(source: string, fetcher?: typeof fetch, timeoutMs = 8000) {
   const stored = cloudflareDocumentUrl(source);
   if (!stored) return source;
-  if (isVerifiedCloudflareUrl(stored)) return stored;
+  if (isCloudflareOnlyDocument(source)) return stored;
   // One check per document serves its cover, size, reader and download, which keeps storage requests low.
   const remembered = fetcher ? undefined : checked.get(source);
   if (remembered) return remembered;

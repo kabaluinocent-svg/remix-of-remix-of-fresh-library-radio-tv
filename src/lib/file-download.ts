@@ -2,8 +2,7 @@ import { dispositionFilename, testDocumentDownloadUrl, testDocumentPreviewUrl } 
 import { googleDocument } from './google-documents';
 import { documentExtension, documentMimeType } from './document-formats';
 import { downloadLink, needsDirectDownloadLink } from './download-file';
-import { resolveDocumentUrl } from './cloudflare-documents';
-import { isVerifiedCloudflareUrl } from './cloudflare-verified';
+import { isCloudflareOnlyDocument, resolveDocumentUrl } from './cloudflare-documents';
 
 export function downloadFileName(fileUrl: string) {
   try {
@@ -39,7 +38,7 @@ export async function downloadFile(fileUrl: string, preferCloudflare = true): Pr
   try {
     response = await fetch(address);
   } catch {
-    if (deliveryUrl !== fileUrl) return isVerifiedCloudflareUrl(deliveryUrl) ? false : downloadFile(fileUrl, false);
+    if (deliveryUrl !== fileUrl) return isCloudflareOnlyDocument(fileUrl) ? false : downloadFile(fileUrl, false);
     // The app can still fetch a file this page is not allowed to read, so give it the original address.
     if (!direct || !/^https?:/i.test(fileUrl)) return false;
     downloadLink(fileUrl, downloadFileName(fileUrl).split('?')[0] || 'document');
@@ -47,7 +46,7 @@ export async function downloadFile(fileUrl: string, preferCloudflare = true): Pr
   }
   try {
     if (!response.ok || /text\/html|application\/json/i.test(response.headers?.get('content-type') ?? '')) {
-      if (deliveryUrl !== fileUrl) return isVerifiedCloudflareUrl(deliveryUrl) ? false : downloadFile(fileUrl, false);
+      if (deliveryUrl !== fileUrl) return isCloudflareOnlyDocument(fileUrl) ? false : downloadFile(fileUrl, false);
       throw new Error('File unavailable');
     }
     const filename = dispositionFilename(response.headers?.get('content-disposition') ?? null) || downloadFileName(fileUrl).split('?')[0] || 'document';
@@ -74,7 +73,7 @@ export async function downloadFile(fileUrl: string, preferCloudflare = true): Pr
     window.setTimeout(() => URL.revokeObjectURL(url), 60000);
     return true;
   } catch {
-    if (deliveryUrl !== fileUrl) return isVerifiedCloudflareUrl(deliveryUrl) ? false : downloadFile(fileUrl, false);
+    if (deliveryUrl !== fileUrl) return isCloudflareOnlyDocument(fileUrl) ? false : downloadFile(fileUrl, false);
     return false;
   }
 }

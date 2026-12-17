@@ -1,9 +1,9 @@
 # Cloudflare file migration
 
-- [ ] Audit individual document, song and image objects; never infer full provider coverage from samples.
-- [ ] Use Cloudflare-only delivery for verified objects and retain temporary fallbacks for unverified files.
-- [ ] Route song downloads and Android document downloads to the selected stored copy.
-- [ ] Verify migration rules, downloads and browsing.
+- [ ] Independently verify complete storage inventory; owner-reported provider completion is not a full inventory audit.
+- [x] Use Cloudflare-only delivery for owner-approved complete document providers and Howwe; retain incomplete-batch fallbacks and individual verification for images.
+- [x] Route song downloads and Android document downloads to the selected stored copy.
+- [x] Verify direct-provider rules, incomplete-batch fallbacks and Android addresses in focused tests; real Cloudflare PDF/MP3 downloads, song playback and desktop/phone document rendering passed.
 - [ ] Finish inventory and upload missing files (awaits complete storage inventory and remaining uploads).
 
 # Homepage counters

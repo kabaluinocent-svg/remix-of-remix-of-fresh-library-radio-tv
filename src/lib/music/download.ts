@@ -1,10 +1,9 @@
 import type { MusicTrack } from './types';
-import { cloudflareSongUrl, CLOUDFLARE_MUSIC_BASE } from '../cloudflare-media';
-import { isVerifiedCloudflareUrl } from '../cloudflare-verified';
+import { cloudflareSongUrl, CLOUDFLARE_MUSIC_BASE, isCloudflareOnlySong } from '../cloudflare-media';
 
 const FRESH_TEACHER_PREFIX = '/Fresh-Teacher/Fresh-Teacher-s-Radio/';
 
-/** Fresh Teacher audio is served straight from the GitHub repo, so the file itself is the download. */
+/** Owned GitHub audio and stored tracks are downloadable files rather than provider landing pages. */
 export function isDirectFileDownload(url: string): boolean {
   try {
     const u = new URL(url);
@@ -16,7 +15,7 @@ export function isDirectFileDownload(url: string): boolean {
 export function songDownloadUrl(track: Pick<MusicTrack, 'id' | 'audioUrl'>): string | undefined {
   if (!track.audioUrl) return undefined;
   const stored = cloudflareSongUrl(track.audioUrl);
-  if (stored && isVerifiedCloudflareUrl(stored)) return stored;
+  if (stored && isCloudflareOnlySong(track.audioUrl)) return stored;
   if (isDirectFileDownload(track.audioUrl)) return track.audioUrl;
   const songId = /^(\d+)-\d+$/.exec(track.id)?.[1];
   if (!songId) return undefined;
@@ -35,7 +34,7 @@ export async function resolveSongDownloadUrl(track: Pick<MusicTrack, 'id' | 'aud
   const source = track.audioUrl;
   const stored = source ? cloudflareSongUrl(source) : null;
   if (stored) {
-    if (isVerifiedCloudflareUrl(stored)) return stored;
+    if (source && isCloudflareOnlySong(source)) return stored;
     try {
       const response = await fetcher(stored, { method: 'HEAD', signal: AbortSignal.timeout(8000) });
       if (response.ok) return stored;

@@ -36,13 +36,41 @@ describe('Phased Cloudflare migration', () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
   it('uses an unlisted song copy only after storage confirms it', async () => {
+    const song = { id: '123-0', audioUrl: 'https://www.djerycom.ug/uploads/mp3/example.mp3' };
     const fetcher = vi.fn().mockResolvedValue(new Response(null, { status: 200 }));
     expect(await resolveSongDownloadUrl(song, fetcher)).toBe(cloudflareSongUrl(song.audioUrl));
     expect(fetcher).toHaveBeenCalledWith(cloudflareSongUrl(song.audioUrl), expect.objectContaining({ method: 'HEAD' }));
   });
   it('preserves the old download when a song has no stored copy', async () => {
+    const song = { id: '123-0', audioUrl: 'https://www.djerycom.ug/uploads/mp3/example.mp3' };
     const fetcher = vi.fn().mockResolvedValue(new Response(null, { status: 404 }));
-    expect(await resolveSongDownloadUrl(song, fetcher)).toBe('https://www.howwe.ug/download/song/123');
+    expect(await resolveSongDownloadUrl(song, fetcher)).toBe('https://www.djerycom.ug/download?link=uploads%2Fmp3%2Fexample.mp3&id=123');
+  });
+  it('uses unlisted Howwe songs directly without a probe', async () => {
+    const fetcher = vi.fn();
+    expect(songDownloadUrl(song)).toBe(cloudflareSongUrl(song.audioUrl));
+    expect(await resolveSongDownloadUrl(song, fetcher)).toBe(cloudflareSongUrl(song.audioUrl));
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+  it('keeps owned Radio repository downloads on GitHub unless individually verified', async () => {
+    const song = { id: 'owned-0', audioUrl: 'https://raw.githubusercontent.com/Fresh-Teacher/Fresh-Teacher-s-Radio/main/song.mp3' };
+    const fetcher = vi.fn().mockResolvedValue(new Response(null, { status: 404 }));
+    expect(songDownloadUrl(song)).toBe(song.audioUrl);
+    expect(await resolveSongDownloadUrl(song, fetcher)).toBe(song.audioUrl);
+    state.verified.add(cloudflareSongUrl(song.audioUrl)!);
+    expect(songDownloadUrl(song)).toBe(cloudflareSongUrl(song.audioUrl));
+  });
+  it('does not claim an unuploaded Maasokulutimbe download is available', async () => {
+    const song = { id: '123-0', audioUrl: 'https://maasokulutimbe.b-cdn.net/song.mp3' };
+    const fetcher = vi.fn().mockResolvedValue(new Response(null, { status: 404 }));
+    expect(await resolveSongDownloadUrl(song, fetcher)).toBeUndefined();
+    expect(fetcher).toHaveBeenCalledWith(cloudflareSongUrl(song.audioUrl), expect.objectContaining({ method: 'HEAD' }));
+  });
+  it('does not fetch the original of an unlisted complete-provider document on failure', async () => {
+    const fetcher = vi.fn().mockResolvedValue(new Response(null, { status: 404 }));
+    vi.stubGlobal('fetch', fetcher);
+    expect(await downloadFile(document)).toBe(false);
+    expect(fetcher).toHaveBeenCalledExactlyOnceWith(cloudflareDocumentUrl(document));
   });
   it('removes the external fallback only for individually verified photos', () => {
     const source = 'https://i.ytimg.com/vi/ulabwRwzA_8/mqdefault.jpg';

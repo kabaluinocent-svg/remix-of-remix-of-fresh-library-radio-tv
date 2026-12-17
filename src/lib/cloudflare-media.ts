@@ -31,6 +31,14 @@ export function cloudflareSongUrl(source: string) {
   return `${CLOUDFLARE_MUSIC_BASE}/${hashedKey('tracks/', source)}`;
 }
 
+/** Howwe's reported complete upload and individually verified tracks need no source fallback. */
+export function isCloudflareOnlySong(source: string) {
+  const stored = cloudflareSongUrl(source);
+  if (!stored) return false;
+  const url = new URL(source);
+  return (url.hostname === 'www.howwe.ug' && url.pathname.startsWith('/_fxs_/_upls_/_sngs_/')) || isVerifiedCloudflareUrl(stored);
+}
+
 /** The stored copy of a picture, or null when the address belongs to no migrated collection. */
 export function cloudflareImageUrl(source: string, kind?: StoredImageKind) {
   if (!source.startsWith('https://')) return null;

@@ -17,7 +17,7 @@ import { cloudflareDocumentUrl, resolveDocumentUrl, verifiedDocumentUrl } from '
 export function DocumentViewer({ item }: { item: ResourceRecord }) {
   const [delivery, setDelivery] = useState<{ source: string; url: string } | null>(null);
   const deliveryUrl = delivery?.source === item.pdfUrl ? delivery.url : verifiedDocumentUrl(item.pdfUrl);
-  // The reader waits for the storage check so a document never starts loading twice.
+  // Mount after hydration; complete providers resolve immediately without a storage probe.
   const settled = delivery?.source === item.pdfUrl || !cloudflareDocumentUrl(item.pdfUrl);
   const initialViewer = documentViewer(item.pdfUrl, deliveryUrl);
   const [resolved, setResolved] = useState<{ url: string; viewer: ReturnType<typeof documentViewer> } | null>(null);
